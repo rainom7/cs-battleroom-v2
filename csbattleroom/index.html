@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CS Battleroom</title>
+<!-- Google Identity Services — needed for Drive uploads when hosted online -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+/* ─── Tokens ──────────────────────────────────── */
+:root{
+  --bg:#f0f4f8; --surface:#fff; --border:#e2e8f0; --text:#1e293b; --muted:#64748b;
+  --navy:#0f2744; --dark:#0d1117;
+  --blue:#2563eb; --blue-d:#1d4ed8; --blue-lt:#eff6ff;
+  --teal:#0891b2; --teal-d:#0e7490; --teal-lt:#ecfeff;
+  --gold:#d97706; --gold-d:#b45309; --gold-lt:#fffbeb;
+  --red:#dc2626; --green:#059669;
+  --r:12px; color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+button{font-family:inherit;cursor:pointer;}
+a{color:inherit;}
+
+/* ─── PIN Screen ──────────────────────────────── */
+#pin-screen{
+  position:fixed;inset:0;z-index:999;display:none;
+  align-items:center;justify-content:center;
+  background:linear-gradient(150deg,#0d1117 0%,#0f2744 55%,#1a0a2e 100%);
+}
+.pin-card{
+  width:360px;max-width:92vw;text-align:center;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  border-radius:24px;padding:44px 38px;
+  box-shadow:0 40px 80px rgba(0,0,0,.55);backdrop-filter:blur(16px);
+}
+.pin-logo{font-size:40px;margin-bottom:12px;}
+.pin-heading{font-size:21px;font-weight:900;color:#fff;letter-spacing:-.4px;margin-bottom:4px;}
+.pin-sub{font-size:12px;color:rgba(255,255,255,.4);margin-bottom:4px;}
+.pin-step{font-size:11px;color:rgba(255,255,255,.38);min-height:16px;margin-bottom:22px;}
+.pin-who{font-size:13px;font-weight:700;color:#93c5fd;margin-bottom:18px;display:none;justify-content:center;gap:6px;align-items:center;}
+.pin-dots{display:flex;justify-content:center;gap:14px;margin-bottom:28px;}
+.pin-dot{width:15px;height:15px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.22);transition:all .18s;}
+.pin-dot.lit{background:#60a5fa;border-color:#60a5fa;transform:scale(1.12);}
+.pin-dot.err{background:#f87171;border-color:#f87171;animation:shake .3s;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+.pk{height:56px;border-radius:12px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.09);color:#fff;font-size:20px;font-weight:700;transition:background .12s,transform .08s;user-select:none;}
+.pk:hover{background:rgba(255,255,255,.18);}
+.pk:active{transform:scale(.92);}
+.pk.del-key{font-size:17px;}
+.pk.cancel-key{grid-column:span 3;height:36px;background:none;border:none;font-size:11px;font-weight:600;color:rgba(255,255,255,.28);margin-top:4px;display:none;}
+.pk.cancel-key:hover{color:rgba(255,255,255,.6);}
+.pin-error{color:#f87171;font-size:11px;font-weight:600;margin-top:12px;min-height:16px;}
+
+/* ─── Header ──────────────────────────────────── */
+.app-header{
+  background:linear-gradient(135deg,#0d1117 0%,#0f2744 100%);color:#fff;
+  padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  box-shadow:0 2px 20px rgba(0,0,0,.4);position:sticky;top:0;z-index:50;
+}
+.header-brand h1{font-size:17px;font-weight:900;letter-spacing:-.4px;}
+.header-brand p{font-size:9px;opacity:.36;text-transform:uppercase;letter-spacing:.8px;margin-top:1px;}
+.header-profile{display:flex;align-items:center;gap:9px;margin-right:auto;}
+.profile-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;flex-shrink:0;}
+.profile-name{font-size:13px;font-weight:700;color:#fff;line-height:1.2;}
+.role-pill{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:800;padding:2px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px;margin-top:2px;width:fit-content;}
+.role-pill.agent{background:rgba(255,255,255,.11);color:rgba(255,255,255,.6);}
+.role-pill.oc{background:linear-gradient(135deg,#0891b2,#0e7490);color:#fff;}
+.role-pill.manager{background:linear-gradient(135deg,#d97706,#b45309);color:#fff;}
+.h-btn{padding:6px 13px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.09);color:rgba(255,255,255,.85);font-size:11px;font-weight:700;white-space:nowrap;}
+.h-btn:hover{background:rgba(255,255,255,.18);}
+.app-launcher{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.al-label{font-size:9px;opacity:.33;text-transform:uppercase;letter-spacing:.6px;}
+.app-chip{display:inline-flex;align-items:center;}
+.app-chip a,.app-chip .cred-btn{display:inline-flex;align-items:center;font-size:12px;font-weight:700;color:#fff;border:none;}
+.app-chip a{gap:5px;padding:6px 11px;border-radius:8px 0 0 8px;text-decoration:none;border-right:1px solid rgba(255,255,255,.18);}
+.app-chip a:hover{filter:brightness(1.18);transform:translateY(-1px);}
+.app-chip .cred-btn{width:27px;justify-content:center;padding:6px 0;border-radius:0 8px 8px 0;opacity:.72;font-size:13px;}
+.app-chip .cred-btn:hover{opacity:1;filter:brightness(1.1);}
+.add-app-btn{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:8px;font-size:11px;font-weight:700;color:rgba(255,255,255,.5);background:rgba(255,255,255,.07);border:1px dashed rgba(255,255,255,.22);}
+.add-app-btn:hover{color:#fff;background:rgba(255,255,255,.14);}
+
+/* ─── Tab Bar ─────────────────────────────────── */
+.tab-bar-wrap{background:#fff;border-bottom:1px solid var(--border);padding:0 24px;}
+.tab-bar{display:flex;align-items:flex-end;gap:2px;overflow-x:auto;}
+.tab-bar::-webkit-scrollbar{height:3px;}
+.tab-bar::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:2px;}
+.tab{display:inline-flex;align-items:center;gap:7px;padding:11px 17px;font-size:13px;font-weight:500;color:var(--muted);border:none;background:none;border-bottom:3px solid transparent;white-space:nowrap;user-select:none;transition:all .14s;}
+.tab:hover{color:var(--navy);background:#f8fafc;}
+.tab.active{color:var(--navy);font-weight:700;border-bottom-color:var(--blue);}
+.tab .tab-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.tab .tab-del{display:none;width:16px;height:16px;border-radius:50%;border:none;background:#ef4444;color:#fff;font-size:10px;align-items:center;justify-content:center;flex-shrink:0;}
+.tab:hover .tab-del{display:inline-flex;}
+.tab.ql-tab{color:var(--teal);}
+.tab.ql-tab.active{border-bottom-color:var(--teal);color:var(--teal-d);}
+.add-brand-tab{display:inline-flex;align-items:center;gap:4px;padding:11px 13px;font-size:12px;font-weight:600;color:#94a3b8;border:none;background:none;border-bottom:3px solid transparent;}
+.add-brand-tab:hover{color:var(--blue);}
+
+/* ─── Page ────────────────────────────────────── */
+.page-content{max-width:1180px;margin:24px auto;padding:0 24px 64px;}
+.brand-panel,.ql-panel{display:none;}
+.brand-panel.visible,.ql-panel.visible{display:block;}
+.brand-header{display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+.brand-color-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+.brand-title-text{font-size:22px;font-weight:800;color:var(--navy);}
+.edit-brand-btn{font-size:11px;color:var(--muted);background:#f1f5f9;border:1px solid var(--border);padding:4px 10px;border-radius:6px;}
+.edit-brand-btn:hover{background:var(--border);}
+
+/* Section labels */
+.section-label{display:flex;align-items:center;gap:10px;margin:22px 0 14px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;}
+.section-label::after{content:'';flex:1;height:2px;border-radius:2px;}
+.section-label.team-label{color:var(--teal-d);}
+.section-label.team-label::after{background:linear-gradient(90deg,#a5f3fc,transparent);}
+.section-label.ops-label{color:var(--gold-d);}
+.section-label.ops-label::after{background:linear-gradient(90deg,#fde68a,transparent);}
+
+/* Doc cards */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+@media(max-width:640px){.two-col{grid-template-columns:1fr;}}
+.doc-card{background:var(--surface);border-radius:var(--r);padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.doc-card.team-card{border:1.5px solid #a5f3fc;background:#f0fdff;}
+.doc-card.ops-card{border:1.5px solid #fde68a;background:#fffef5;}
+.doc-card-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;}
+.doc-card-title{font-size:13px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.doc-icon{font-size:18px;}
+.access-tag{font-size:9px;font-weight:800;padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px;}
+.access-tag.team{background:var(--teal-lt);color:var(--teal-d);}
+.access-tag.ops{background:#fde68a;color:var(--gold-d);}
+.doc-add-btn{font-size:11px;font-weight:700;border:none;padding:5px 10px;border-radius:7px;flex-shrink:0;}
+.doc-add-btn.team{color:var(--blue);background:var(--blue-lt);}
+.doc-add-btn.team:hover{background:#dbeafe;}
+.doc-add-btn.ops{color:var(--gold-d);background:#fef3c7;}
+.doc-add-btn.ops:hover{background:#fde68a;}
+
+/* Doc rows */
+.doc-list{display:flex;flex-direction:column;gap:7px;}
+.doc-row{display:flex;align-items:center;gap:9px;padding:9px 11px;background:#f8fafc;border-radius:9px;border:1px solid #edf2f7;transition:all .13s;}
+.doc-row:hover{border-color:#94a3b8;background:#f1f5f9;}
+.doc-thumb{width:27px;height:27px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.doc-thumb.sheet{background:#d1fae5;}
+.doc-thumb.gdoc{background:#dbeafe;}
+.doc-thumb.pdf{background:#fee2e2;}
+.doc-link{flex:1;color:var(--blue-d);text-decoration:none;font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.doc-link:hover{text-decoration:underline;}
+.doc-actions{display:flex;gap:4px;flex-shrink:0;}
+.doc-btn{padding:3px 7px;font-size:10px;font-weight:700;border:none;border-radius:5px;}
+.doc-btn.show{background:#e0f7fa;color:var(--teal-d);}
+.doc-btn.show:hover{background:#b2ebf2;}
+.doc-btn.edit{background:#f1f5f9;color:#475569;}
+.doc-btn.edit:hover{background:#e2e8f0;}
+.doc-btn.del{background:#fee2e2;color:var(--red);}
+.doc-btn.del:hover{background:#fecaca;}
+.empty-state{color:#94a3b8;font-size:12px;text-align:center;padding:22px 8px;border:2px dashed #e2e8f0;border-radius:9px;line-height:1.7;}
+
+/* Ops locked */
+.ops-locked{text-align:center;padding:32px 16px;border:2px dashed #fde68a;border-radius:var(--r);background:#fffef5;}
+.ops-locked .lock{font-size:36px;margin-bottom:8px;}
+.ops-locked p{font-size:13px;font-weight:600;color:var(--gold-d);margin-top:6px;}
+.ops-locked small{font-size:11px;color:var(--muted);display:block;margin-top:4px;}
+
+/* ─── Drive Banner ────────────────────────────── */
+.drive-banner{
+  background:linear-gradient(135deg,#1e293b 0%,#0f2744 100%);
+  border-radius:var(--r);padding:16px 20px;
+  display:flex;align-items:center;gap:14px;margin-bottom:16px;
+  box-shadow:0 4px 14px rgba(0,0,0,.14);
+}
+.drive-banner .db-icon{font-size:26px;flex-shrink:0;}
+.drive-banner .db-info{flex:1;min-width:0;}
+.drive-banner .db-label{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.33);margin-bottom:2px;}
+.drive-banner .db-url{font-size:12px;font-weight:600;color:#60a5fa;text-decoration:none;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.drive-banner .db-url:hover{text-decoration:underline;}
+.drive-banner .db-none{font-size:12px;color:rgba(255,255,255,.24);font-style:italic;}
+.drive-banner .db-actions{display:flex;gap:8px;flex-shrink:0;align-items:center;}
+.drive-open-btn{display:inline-flex;align-items:center;gap:5px;padding:8px 14px;background:var(--gold);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;}
+.drive-open-btn:hover{background:var(--gold-d);}
+.drive-edit-btn{padding:8px 12px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.18);border-radius:8px;font-size:12px;font-weight:700;}
+.drive-edit-btn:hover{background:rgba(255,255,255,.18);}
+
+/* ─── Google Connect + Drop Zone ─────────────── */
+.g-connect-bar{
+  background:linear-gradient(135deg,#1e293b,#0f2744);border-radius:var(--r);
+  padding:16px 20px;display:flex;align-items:center;gap:16px;margin-bottom:12px;
+}
+.g-connect-bar .gcb-info{flex:1;}
+.g-connect-bar h5{font-size:13px;font-weight:700;color:#fff;margin-bottom:2px;}
+.g-connect-bar p{font-size:11px;color:rgba(255,255,255,.37);}
+.g-connect-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;background:#fff;color:#374151;border:none;border-radius:9px;font-size:12px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.18);flex-shrink:0;}
+.g-connect-btn:hover{background:#f3f4f6;transform:translateY(-1px);}
+.g-connected-badge{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;background:rgba(52,211,153,.18);border:1px solid rgba(52,211,153,.38);border-radius:20px;color:#6ee7b7;font-size:11px;font-weight:700;flex-shrink:0;}
+
+.drop-zone{
+  border:2px dashed rgba(255,255,255,.18);border-radius:var(--r);
+  padding:26px 20px;text-align:center;background:rgba(255,255,255,.03);
+  transition:all .18s;position:relative;margin-bottom:16px;
+}
+.drop-zone:not(.inactive):hover,.drop-zone.dragging-over{border-color:#60a5fa;background:rgba(96,165,250,.07);}
+.drop-zone.inactive{opacity:.52;cursor:default;}
+.drop-zone .dz-icon{font-size:32px;margin-bottom:8px;}
+.drop-zone .dz-title{font-size:13px;font-weight:600;color:rgba(255,255,255,.64);}
+.drop-zone .dz-sub{font-size:11px;color:rgba(255,255,255,.3);margin-top:4px;}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;}
+.drop-zone.inactive input[type=file]{pointer-events:none;}
+.upload-log{margin-top:10px;display:flex;flex-direction:column;gap:5px;text-align:left;}
+.upload-entry{display:flex;align-items:center;gap:8px;padding:7px 10px;background:rgba(255,255,255,.06);border-radius:7px;font-size:11px;}
+.upload-entry .ue-name{flex:1;color:rgba(255,255,255,.7);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.upload-entry .ue-status{font-weight:700;flex-shrink:0;}
+.ue-status.uploading{color:#93c5fd;}
+.ue-status.done{color:#6ee7b7;}
+.ue-status.failed{color:#f87171;}
+
+/* ─── Project Boards ──────────────────────────── */
+.boards-section{background:linear-gradient(135deg,#1e293b,#0f2744);border-radius:var(--r);padding:20px;margin-top:18px;}
+.boards-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.boards-header h4{font-size:13px;font-weight:800;color:#fff;display:flex;align-items:center;gap:7px;}
+.boards-header h4 em{font-size:10px;opacity:.3;font-weight:400;font-style:normal;}
+.board-add-btn{padding:6px 12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.7);border-radius:8px;font-size:11px;font-weight:700;}
+.board-add-btn:hover{background:rgba(255,255,255,.18);color:#fff;}
+.boards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;}
+.board-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:18px 12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:10px;text-decoration:none;transition:all .14s;text-align:center;}
+.board-card:hover{background:rgba(255,255,255,.13);transform:translateY(-2px);}
+.board-card .bc-icon{font-size:26px;}
+.board-card .bc-name{font-size:13px;font-weight:700;color:#fff;}
+.board-card .bc-host{font-size:10px;color:rgba(255,255,255,.3);}
+.boards-empty{color:rgba(255,255,255,.26);font-size:12px;text-align:center;padding:20px;}
+
+/* ─── Quick Links ─────────────────────────────── */
+.ql-top{display:flex;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap;}
+.ql-top h2{font-size:22px;font-weight:800;color:var(--teal-d);flex:1;}
+.ql-search{flex:1;max-width:280px;position:relative;}
+.ql-search input{width:100%;border:1.5px solid var(--border);border-radius:9px;padding:8px 12px 8px 34px;font-size:13px;outline:none;background:var(--surface);}
+.ql-search input:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-lt);}
+.ql-search .search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:14px;opacity:.36;}
+.ql-add-btn{font-size:12px;color:#fff;background:var(--teal);border:none;padding:8px 14px;border-radius:9px;font-weight:700;}
+.ql-add-btn:hover{background:var(--teal-d);}
+.ql-category{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:18px 0 10px;display:flex;align-items:center;gap:8px;}
+.ql-category::after{content:'';flex:1;height:1px;background:var(--border);}
+.ql-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;}
+.ql-card{background:var(--surface);border-radius:var(--r);padding:16px;border:1.5px solid var(--border);text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:6px;position:relative;transition:all .14s;}
+.ql-card:hover{border-color:var(--teal);box-shadow:0 4px 16px rgba(8,145,178,.12);transform:translateY(-2px);}
+.ql-card-top{display:flex;align-items:flex-start;gap:10px;}
+.ql-link-icon{width:36px;height:36px;border-radius:9px;background:var(--teal-lt);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.ql-link-name{font-size:14px;font-weight:700;color:var(--text);line-height:1.3;}
+.ql-link-host{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ql-link-desc{font-size:11px;color:var(--muted);line-height:1.5;}
+.ql-card-actions{position:absolute;top:10px;right:10px;display:none;gap:4px;}
+.ql-card:hover .ql-card-actions{display:flex;}
+.ql-action-btn{padding:3px 7px;font-size:10px;font-weight:700;border:none;border-radius:5px;}
+.ql-action-btn.edit{background:#f1f5f9;color:#475569;}
+.ql-action-btn.edit:hover{background:#e2e8f0;}
+.ql-action-btn.del{background:#fee2e2;color:var(--red);}
+.ql-action-btn.del:hover{background:#fecaca;}
+.ql-empty{color:var(--muted);font-size:13px;text-align:center;padding:32px;grid-column:1/-1;}
+
+/* ─── Modals ──────────────────────────────────── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,20,40,.52);z-index:400;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal-box{background:var(--surface);border-radius:16px;padding:26px;width:460px;max-width:100%;box-shadow:0 24px 60px rgba(0,0,0,.22);max-height:92vh;overflow-y:auto;}
+.modal-box h3{font-size:17px;font-weight:800;color:var(--navy);margin-bottom:20px;}
+.modal-note{font-size:11px;background:var(--gold-lt);border:1px solid #fde68a;border-radius:7px;padding:8px 12px;margin-bottom:14px;color:#92400e;line-height:1.55;}
+.field{margin-bottom:13px;}
+.field label{display:block;font-size:10px;font-weight:700;color:#475569;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px;}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid #d1d5db;border-radius:9px;padding:9px 12px;font-size:14px;outline:none;color:var(--text);background:var(--surface);font-family:inherit;transition:border-color .14s,box-shadow .14s;}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-lt);}
+.field textarea{resize:vertical;min-height:64px;}
+.field-row{display:flex;gap:10px;}
+.field-row .field{flex:1;}
+.pw-field{position:relative;}
+.pw-field input{padding-right:40px;}
+.pw-toggle{position:absolute;right:11px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:14px;opacity:.44;}
+.pw-toggle:hover{opacity:1;}
+.copy-row{display:flex;gap:6px;margin-top:5px;}
+.copy-btn{flex:1;font-size:11px;font-weight:700;padding:6px 10px;border-radius:7px;border:1px solid var(--border);background:#f8fafc;color:var(--muted);}
+.copy-btn:hover{background:var(--border);color:var(--text);}
+.copy-btn.copied{background:#d1fae5;border-color:#6ee7b7;color:#065f46;}
+.app-open-link{display:inline-flex;align-items:center;gap:5px;color:var(--blue-d);font-size:12px;font-weight:600;text-decoration:none;margin-bottom:14px;}
+.app-open-link:hover{text-decoration:underline;}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;}
+.m-btn{padding:10px 17px;border-radius:9px;border:none;font-weight:700;font-size:13px;}
+.m-btn.cancel{background:#f1f5f9;color:#475569;}
+.m-btn.cancel:hover{background:var(--border);}
+.m-btn.primary{background:var(--blue);color:#fff;}
+.m-btn.primary:hover{background:var(--blue-d);}
+.m-btn.gold{background:var(--gold);color:#fff;}
+.m-btn.gold:hover{background:var(--gold-d);}
+.m-btn.danger{background:#fee2e2;color:var(--red);margin-right:auto;}
+.m-btn.danger:hover{background:#fecaca;}
+.color-swatches{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;}
+.color-swatch{width:26px;height:26px;border-radius:50%;border:3px solid transparent;transition:transform .12s;}
+.color-swatch:hover{transform:scale(1.15);}
+.color-swatch.selected{border-color:var(--text);}
+
+/* Profile list */
+.profile-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+.profile-item{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;border:1.5px solid var(--border);transition:all .14s;}
+.profile-item:hover{border-color:#94a3b8;background:#f8fafc;}
+.profile-item.active-profile{border-color:var(--blue);background:var(--blue-lt);}
+.profile-item-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;flex-shrink:0;}
+.profile-item-name{font-weight:700;font-size:14px;color:var(--text);}
+.profile-item-role{font-size:11px;color:var(--muted);margin-top:1px;}
+.profile-item-lock{margin-left:auto;font-size:14px;}
+
+/* ─── How to Use Guide ────────────────────────── */
+.guide-overlay .modal-box{width:680px;}
+.guide-tabs{display:flex;gap:8px;margin-bottom:18px;}
+.guide-tab{flex:1;padding:9px;border:1.5px solid var(--border);border-radius:9px;font-size:12px;font-weight:700;text-align:center;color:var(--muted);background:var(--surface);transition:all .14s;}
+.guide-tab.active{border-color:var(--blue);background:var(--blue-lt);color:var(--blue);}
+.guide-panel{display:none;}
+.guide-panel.active{display:block;}
+.guide-section{margin-bottom:22px;}
+.guide-section h4{font-size:13px;font-weight:800;color:var(--navy);padding-bottom:7px;border-bottom:1px solid var(--border);margin-bottom:12px;display:flex;align-items:center;gap:7px;}
+.guide-steps{display:flex;flex-direction:column;gap:9px;}
+.guide-step{display:flex;gap:12px;align-items:flex-start;}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.step-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:2px;}
+.step-desc{font-size:12px;color:var(--muted);line-height:1.55;}
+.guide-tip{background:var(--gold-lt);border:1px solid #fde68a;border-radius:8px;padding:10px 14px;font-size:12px;color:#92400e;margin-top:12px;line-height:1.6;}
+.inline-chip{display:inline-flex;padding:2px 8px;background:#f1f5f9;border-radius:20px;font-size:11px;font-weight:700;color:#475569;margin:0 2px;}
+.role-summary{margin-top:10px;display:flex;flex-direction:column;gap:5px;}
+.role-summary li{font-size:12px;color:var(--muted);line-height:1.6;list-style:none;padding-left:2px;}
+.role-summary li strong{color:var(--text);}
+
+/* ─── Toast ───────────────────────────────────── */
+#toast{
+  position:fixed;bottom:22px;left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:#1e293b;color:#fff;padding:10px 22px;border-radius:10px;
+  font-size:13px;font-weight:600;z-index:700;transition:transform .24s;pointer-events:none;
+}
+#toast.visible{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════
+     PIN SCREEN
+════════════════════════ -->
+<div id="pin-screen">
+  <div class="pin-card">
+    <div class="pin-logo" id="pin-icon">🎯</div>
+    <div class="pin-heading" id="pin-heading">CS Battleroom</div>
+    <div class="pin-sub" id="pin-sub">Set your Operations PIN</div>
+    <div class="pin-step" id="pin-step"></div>
+    <div class="pin-who" id="pin-who"></div>
+    <div class="pin-dots">
+      <div class="pin-dot" id="d0"></div>
+      <div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div>
+      <div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pk" onclick="PIN.press('1')">1</button>
+      <button class="pk" onclick="PIN.press('2')">2</button>
+      <button class="pk" onclick="PIN.press('3')">3</button>
+      <button class="pk" onclick="PIN.press('4')">4</button>
+      <button class="pk" onclick="PIN.press('5')">5</button>
+      <button class="pk" onclick="PIN.press('6')">6</button>
+      <button class="pk" onclick="PIN.press('7')">7</button>
+      <button class="pk" onclick="PIN.press('8')">8</button>
+      <button class="pk" onclick="PIN.press('9')">9</button>
+      <button class="pk cancel-key" id="pin-cancel" onclick="PIN.cancel()">Cancel — stay as agent</button>
+      <button class="pk" onclick="PIN.press('0')" style="font-size:24px">0</button>
+      <button class="pk del-key" onclick="PIN.delete()">⌫</button>
+    </div>
+    <div class="pin-error" id="pin-error"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════
+     MAIN APP
+════════════════════════ -->
+<div id="main-app" style="display:none">
+
+  <header class="app-header">
+    <div class="header-brand">
+      <h1>🎯 CS Battleroom</h1>
+      <p>Customer Service Operations</p>
+    </div>
+    <div class="header-profile">
+      <div class="profile-avatar" id="h-avatar"></div>
+      <div>
+        <div class="profile-name" id="h-name">—</div>
+        <div class="role-pill" id="h-role"></div>
+      </div>
+      <button class="h-btn" onclick="openSwitcher()">Switch ▾</button>
+      <button class="h-btn" id="btn-add-member" style="display:none" onclick="openMemberModal()">＋ Add Agent</button>
+      <button class="h-btn" id="btn-settings"   style="display:none" onclick="openSettingsModal()">⚙ Settings</button>
+      <button class="h-btn" id="btn-guide"       style="display:none" onclick="openGuideModal()">📖 Guide</button>
+    </div>
+    <div class="app-launcher">
+      <span class="al-label">Apps</span>
+      <div id="app-bar" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <button class="add-app-btn" onclick="openAppModal()">＋ App</button>
+    </div>
+  </header>
+
+  <div class="tab-bar-wrap">
+    <div class="tab-bar" id="tab-bar">
+      <button class="add-brand-tab" id="add-brand-tab" style="display:none" onclick="openBrandModal()">＋ Brand</button>
+    </div>
+  </div>
+
+  <main class="page-content" id="page-content"></main>
+
+</div><!-- /main-app -->
+
+<!-- ════════════════════════
+     MODALS
+════════════════════════ -->
+
+<!-- Profile Switcher -->
+<div class="modal-overlay" id="modal-switcher">
+  <div class="modal-box">
+    <h3>👥 Switch Profile</h3>
+    <div class="profile-list" id="profile-list"></div>
+    <div class="modal-actions">
+      <button class="m-btn cancel" onclick="closeModal('modal-switcher')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Member -->
+<div class="modal-overlay" id="modal-member">
+  <div class="modal-box">
+    <h3 id="member-modal-title">Add Team Member</h3>
+    <div class="field"><label>Full Name</label><input id="member-name" type="text" placeholder="e.g. Alex Johnson"></div>
+    <div class="field">
+      <label>Role</label>
+      <select id="member-role">
+        <option value="agent">CS Agent</option>
+        <option value="oc">Operations Coordinator</option>
+        <option value="manager">Manager</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="m-btn danger" id="member-delete-btn" style="display:none" onclick="deleteMember()">Remove</button>
+      <button class="m-btn cancel" onclick="closeModal('modal-member')">Cancel</button>
+      <button class="m-btn primary" onclick="saveMember()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal-box">
+    <h3>⚙ Settings</h3>
+    <div class="modal-note">
+      To enable Google Drive file uploads, go to <strong>console.cloud.google.com</strong>, create a project,
+      enable the Drive API, create an OAuth 2.0 Web Client ID, and add your Netlify URL as an
+      authorized JavaScript origin. Then paste the Client ID below.
+    </div>
+    <div class="field">
+      <label>Google OAuth Client ID</label>
+      <input id="settings-client-id" type="text" placeholder="xxxx.apps.googleusercontent.com">
+    </div>
+    <div class="modal-actions">
+      <button class="m-btn cancel" onclick="closeModal('modal-settings')">Cancel</button>
+      <button class="m-btn primary" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Document Link -->
+<div class="modal-overlay" id="modal-doc">
+  <div class="modal-box">
+    <h3 id="doc-modal-title">Add Link</h3>
+    <div class="field"><label>Name</label><input id="doc-name" type="text" placeholder="e.g. Daily Report Sheet"></div>
+    <div class="field"><label>URL</label><input id="doc-url" type="url" placeholder="https://docs.google.com/..."></div>
+    <div class="modal-actions">
+      <button class="m-btn cancel" onclick="closeModal('modal-doc')">Cancel</button>
+      <button class="m-btn primary" onclick="saveDoc()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Brand -->
+<div class="modal-overlay" id="modal-brand">
+  <div class="modal-box">
+    <h3 id="brand-modal-title">Brand</h3>
+    <div class="field"><label>Brand Name</label><input id="brand-name" type="text" placeholder="e.g. Luxe Co."></div>
+    <div class="field">
+      <label>Colour</label>
+      <div class="color-swatches" id="brand-swatches"></div>
+      <input type="hidden" id="brand-color" value="#2563eb">
+    </div>
+    <div class="modal-actions">
+      <button class="m-btn danger" id="brand-delete-btn" style="display:none" onclick="deleteBrand()">Delete Brand</button>
+      <button class="m-btn cancel" onclick="closeModal('modal-brand')">Cancel</button>
+      <button class="m-btn primary" onclick="saveBrand()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit App -->
+<div class="modal-overlay" id="modal-app">
+  <div class="modal-box">
+    <h3 id="app-modal-title">App</h3>
+    <div class="field-row">
+      <div class="field"><label>Name</label><input id="app-name" type="text" placeholder="e.g. Notion"></div>
+      <div class="field" style="max-width:82px"><label>Icon</label><input id="app-icon" type="text" placeholder="📋" maxlength="2"></div>
+    </div>
+    <div class="field"><label>URL</label><input id="app-url" type="url" placeholder="https://..."></div>
+    <div class="field">
+      <label>Colour</label>
+      <div class="color-swatches" id="app-swatches"></div>
+      <input type="hidden" id="app-color" value="#2563eb">
+    </div>
+    <div class="modal-actions">
+      <button class="m-btn danger" id="app-delete-btn" style="display:none" onclick="deleteApp()">Remove</button>
+      <button class="m-btn cancel" onclick="closeModal('modal-app')">Cancel</button>
+      <button class="m-btn primary" onclick="saveApp()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Credentials -->
+<div class="modal-overlay" id="modal-cred">
+  <div class="modal-box">
+    <h3 id="cred-title">🔑 My Login</h3>
+    <a id="cred-open-link" href="#" target="_blank" class="app-open-link">Open App ↗</a>
+    <div class="modal-note">🔒 Credentials are saved on this device only and never shared between profiles.</div>
+    <div class="field"><label>Username / Email</label><input id="cred-user" type="text" placeholder="your@email.com"></div>
+    <div class="copy-row">
+      <button class="copy-btn" id="copy-user-btn" onclick="copyField('cred-user','copy-user-btn')">Copy Username</button>
+    </div>
+    <div class="field" style="margin-top:12px">
+      <label>Password</label>
+      <div class="pw-field">
+        <input id="cred-pass" type="password" placeholder="••••••••">
+        <button class="pw-toggle" onclick="togglePw()" id="pw-toggle-btn">👁</button>
+      </div>
+    </div>
+    <div class="copy-row">
+      <button class="copy-btn" id="copy-pass-btn" onclick="copyField('cred-pass','copy-pass-btn')">Copy Password</button>
+    </div>
+    <div class="modal-actions">
+      <button class="m-btn cancel" onclick="closeModal('modal-cred')">Cancel</button>
+      <button class="m-btn primary" onclick="saveCreds()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Google Drive Folder -->
+<div class="modal-overlay" id="modal-drive">
+  <div class="modal-box">
+    <h3>📁 Google Drive Folder</h3>
+    <div class="field">
+      <label>Brand</label>
+      <div id="drive-modal-brand" style="font-size:15px;font-weight:800;color:var(--navy);padding:3px 0;"></div>
+    </div>
+    <div class="field">
+      <label>Google Drive Folder URL</label>
+      <input id="drive-folder-url" type="url" placeholder="https://drive.google.com/drive/folders/...">
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin-top:-6px;line-height:1.5;">
+      Paste the URL of this brand's shared Drive folder. Files dropped into the upload zone will be stored here.
+    </p>
+    <div class="modal-actions">
+      <button class="m-btn cancel" onclick="closeModal('modal-drive')">Cancel</button>
+      <button class="m-btn gold" onclick="saveDriveFolder()">Save Folder Link</button>
+    </div>
+  </div>
+</div>
+
+<!-- Project Board -->
+<div class="modal-overlay" id="modal-board">
+  <div class="modal-box">
+    <h3 id="board-modal-title">📋 Project Board</h3>
+    <div class="field-row">
+      <div class="field"><label>Name</label><input id="board-name" type="text" placeholder="e.g. CS Sprint Board"></div>
+      <div class="field" style="max-width:82px"><label>Icon</label><input id="board-icon" type="text" placeholder="📋" maxlength="2"></div>
+    </div>
+    <div class="field"><label>URL</label><input id="board-url" type="url" placeholder="https://trello.com/b/..."></div>
+    <div class="modal-actions">
+      <button class="m-btn danger" id="board-delete-btn" style="display:none" onclick="deleteBoard()">Delete</button>
+      <button class="m-btn cancel" onclick="closeModal('modal-board')">Cancel</button>
+      <button class="m-btn primary" onclick="saveBoard()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Link -->
+<div class="modal-overlay" id="modal-ql">
+  <div class="modal-box">
+    <h3 id="ql-modal-title">Quick Link</h3>
+    <div class="field"><label>Name</label><input id="ql-name" type="text" placeholder="e.g. Shipping Portal"></div>
+    <div class="field"><label>URL</label><input id="ql-url" type="url" placeholder="https://..."></div>
+    <div class="field-row">
+      <div class="field"><label>Category</label><input id="ql-cat" type="text" placeholder="e.g. Logistics" list="cat-datalist"></div>
+      <div class="field" style="max-width:82px"><label>Icon</label><input id="ql-icon" type="text" placeholder="🔗" maxlength="2"></div>
+    </div>
+    <datalist id="cat-datalist"></datalist>
+    <div class="field"><label>Note (optional)</label><textarea id="ql-desc" placeholder="Brief description..."></textarea></div>
+    <div class="modal-actions">
+      <button class="m-btn danger" id="ql-delete-btn" style="display:none" onclick="deleteQl()">Delete</button>
+      <button class="m-btn cancel" onclick="closeModal('modal-ql')">Cancel</button>
+      <button class="m-btn primary" onclick="saveQl()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- How To Use Guide -->
+<div class="modal-overlay guide-overlay" id="modal-guide">
+  <div class="modal-box">
+    <h3>📖 How to Use CS Battleroom</h3>
+    <p style="font-size:12px;color:var(--muted);margin-top:-14px;margin-bottom:16px;">Manager &amp; Operations Coordinator Reference</p>
+
+    <div class="guide-tabs">
+      <button class="guide-tab active" onclick="switchGuideTab('setup',this)">🚀 Setup</button>
+      <button class="guide-tab" onclick="switchGuideTab('daily',this)">📅 Daily Use</button>
+      <button class="guide-tab" onclick="switchGuideTab('team',this)">👥 Team</button>
+      <button class="guide-tab" onclick="switchGuideTab('drive',this)">☁ Drive</button>
+    </div>
+
+    <!-- Setup -->
+    <div class="guide-panel active" id="guide-setup">
+      <div class="guide-section">
+        <h4>🏷 Brands &amp; Documents</h4>
+        <div class="guide-steps">
+          <div class="guide-step"><div class="step-num">1</div><div><div class="step-title">Add your brands</div><div class="step-desc">Click <span class="inline-chip">＋ Brand</span> in the tab bar. Each brand gets its own tab with separate shared and restricted document sections.</div></div></div>
+          <div class="guide-step"><div class="step-num">2</div><div><div class="step-title">Add daily sheets &amp; docs for the team</div><div class="step-desc">Use <span class="inline-chip">+ Add</span> in the <strong>Daily Documents</strong> section to paste Google Sheets or Docs URLs. CS Agents click these links to open and fill them in directly in Google.</div></div></div>
+          <div class="guide-step"><div class="step-num">3</div><div><div class="step-title">Link the brand's Google Drive folder</div><div class="step-desc">In the Operations section, click <span class="inline-chip">+ Link Folder</span> and paste your Drive folder URL. Once Google is connected, drag files in to upload them automatically.</div></div></div>
+        </div>
+      </div>
+      <div class="guide-section">
+        <h4>🔧 Apps &amp; Tools</h4>
+        <div class="guide-steps">
+          <div class="guide-step"><div class="step-num">1</div><div><div class="step-title">Add apps to the launcher</div><div class="step-desc">Click <span class="inline-chip">＋ App</span> in the header. Give it a name, URL, icon, and colour. Double-click any app button to edit it.</div></div></div>
+          <div class="guide-step"><div class="step-num">2</div><div><div class="step-title">Save personal login credentials</div><div class="step-desc">Click 🔑 next to any app to save your username and password. Each profile stores its own — never shared with others.</div></div></div>
+          <div class="guide-step"><div class="step-num">3</div><div><div class="step-title">Add project boards</div><div class="step-desc">In the Operations section, click <span class="inline-chip">+ Add Board</span> and paste any Trello, Asana, or ClickUp URL.</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Use -->
+    <div class="guide-panel" id="guide-daily">
+      <div class="guide-section">
+        <h4>📅 Your Daily Workflow</h4>
+        <div class="guide-steps">
+          <div class="guide-step"><div class="step-num">1</div><div><div class="step-title">Log in to your profile</div><div class="step-desc">Click <span class="inline-chip">Switch ▾</span> and select your name. Manager and OC profiles require your Operations PIN to unlock the restricted section.</div></div></div>
+          <div class="guide-step"><div class="step-num">2</div><div><div class="step-title">Monitor team sheets in real time</div><div class="step-desc">The Daily Sheets in each brand tab are the same files your agents are filling in. Click any link to open the live Google Sheet and see their updates instantly.</div></div></div>
+          <div class="guide-step"><div class="step-num">3</div><div><div class="step-title">Access your restricted reports</div><div class="step-desc">The <strong>Operations Only</strong> section is exclusive to Manager &amp; OC. Add internal reports, performance sheets, and private docs here — agents cannot see this area.</div></div></div>
+          <div class="guide-step"><div class="step-num">4</div><div><div class="step-title">Show in Google Drive</div><div class="step-desc">Click the 📁 button next to any document to open its exact location in Google Drive — useful for navigating to the parent folder or managing access.</div></div></div>
+        </div>
+        <div class="guide-tip">💡 Your PIN session stays active until the browser tab is closed. After reopening, you re-enter your PIN once to unlock the Operations section again.</div>
+      </div>
+    </div>
+
+    <!-- Team -->
+    <div class="guide-panel" id="guide-team">
+      <div class="guide-section">
+        <h4>👥 Managing Your Team</h4>
+        <div class="guide-steps">
+          <div class="guide-step"><div class="step-num">1</div><div><div class="step-title">Add a CS Agent</div><div class="step-desc">Click <span class="inline-chip">＋ Add Agent</span> in the header. Enter the agent's name and select <strong>CS Agent</strong>. They appear in the profile switcher immediately and can access it without a PIN.</div></div></div>
+          <div class="guide-step"><div class="step-num">2</div><div><div class="step-title">Add an Operations Coordinator</div><div class="step-desc">Same process — select <strong>Operations Coordinator</strong>. OC profiles require the shared Operations PIN to unlock the restricted content.</div></div></div>
+          <div class="guide-step"><div class="step-num">3</div><div><div class="step-title">Understanding the PIN</div><div class="step-desc">There is one PIN shared across all Manager and OC profiles. The first time any elevated profile is selected, you create the PIN. From then on, it's required each session.</div></div></div>
+        </div>
+        <div class="guide-tip">
+          <strong>Role summary:</strong>
+          <ul class="role-summary">
+            <li><strong>CS Agent</strong> — clicks links to open &amp; fill in Google Sheets/Docs. Cannot add, edit, or delete links or manage the workstation.</li>
+            <li><strong>Operations Coordinator</strong> — everything an agent can do, plus: restricted ops section, link management, member management, file uploads, project boards.</li>
+            <li><strong>Manager</strong> — identical to OC with full control over all settings.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drive -->
+    <div class="guide-panel" id="guide-drive">
+      <div class="guide-section">
+        <h4>☁ Setting Up Google Drive Uploads</h4>
+        <div class="guide-steps">
+          <div class="guide-step"><div class="step-num">1</div><div><div class="step-title">Create a Google Cloud project</div><div class="step-desc">Go to <strong>console.cloud.google.com</strong> → New Project. Name it "CS Battleroom".</div></div></div>
+          <div class="guide-step"><div class="step-num">2</div><div><div class="step-title">Enable the Google Drive API</div><div class="step-desc">APIs &amp; Services → Library → search "Google Drive API" → Enable.</div></div></div>
+          <div class="guide-step"><div class="step-num">3</div><div><div class="step-title">Create an OAuth 2.0 Client ID</div><div class="step-desc">Credentials → Create Credentials → OAuth Client ID → Web Application. Under <em>Authorized JavaScript Origins</em>, add your Netlify URL (e.g. <code>https://your-site.netlify.app</code>).</div></div></div>
+          <div class="guide-step"><div class="step-num">4</div><div><div class="step-title">Enter the Client ID in Settings</div><div class="step-desc">Click <span class="inline-chip">⚙ Settings</span> in the header and paste your Client ID (ends in <code>.apps.googleusercontent.com</code>). Save.</div></div></div>
+          <div class="guide-step"><div class="step-num">5</div><div><div class="step-title">Connect and start uploading</div><div class="step-desc">Click <span class="inline-chip">Connect Google</span> in any brand's Operations section and approve access. Then drag any PDF, Sheet, or Doc into the drop zone — it uploads directly to that brand's Drive folder and the link appears automatically.</div></div></div>
+        </div>
+        <div class="guide-tip">⚠ Google Drive upload only works when this app is hosted online (e.g. Netlify or GitHub Pages). It will not work when opened as a local file.</div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="m-btn primary" onclick="closeModal('modal-guide')">Got it</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ════════════════════════
+     JAVASCRIPT
+════════════════════════ -->
+<script>
+'use strict';
+
+/* ── Constants ─────────────────────────────────── */
+const STORE_KEY  = 'cs_battleroom_v1';
+const PIN_KEY    = 'cs_br_pin';
+const SESSION_KEY= 'cs_br_session';
+
+const COLORS = ['#2563eb','#6d28d9','#0891b2','#059669','#d97706','#dc2626','#be185d','#374151'];
+const ROLE_COLOR = { agent:'#475569', oc:'#0891b2', manager:'#d97706' };
+const ROLE_LABEL = { agent:'CS Agent', oc:'Operations Coordinator', manager:'Manager' };
+const ROLE_ICON  = { agent:'👤', oc:'🎯', manager:'👑' };
+
+/* ── Default Data ──────────────────────────────── */
+const DEFAULTS = {
+  activePid : 'p1',
+  activeTab : 'brand_1',
+  profiles  : [
+    { id:'p1', name:'Manager',               role:'manager', color:'#d97706' },
+    { id:'p2', name:'Operations Coordinator', role:'oc',      color:'#0891b2' }
+  ],
+  brands : [
+    { id:'brand_1', name:'Brand 1', color:'#2563eb', sheets:[], docs:[] },
+    { id:'brand_2', name:'Brand 2', color:'#6d28d9', sheets:[], docs:[] },
+    { id:'brand_3', name:'Brand 3', color:'#059669', sheets:[], docs:[] }
+  ],
+  privateData : {},  // brandId → { sheets, docs, driveUrl }
+  boards      : [],
+  apps : [
+    { id:'a1', name:'Borderless360', url:'https://app.borderless360.com', icon:'🌐', color:'#2563eb' },
+    { id:'a2', name:'Gorgias',       url:'https://app.gorgias.com',        icon:'💬', color:'#6d28d9' },
+    { id:'a3', name:'Shopify',       url:'https://admin.shopify.com',      icon:'🛍', color:'#059669' },
+    { id:'a4', name:'Slack',         url:'https://slack.com',              icon:'⚡', color:'#be185d' }
+  ],
+  credentials : {},  // `${profileId}__${appId}` → { user, pass }
+  quickLinks  : [],
+  settings    : { clientId:'' }
+};
+
+/* ── State ──────────────────────────────────────── */
+let D = (() => {
+  try { const s = localStorage.getItem(STORE_KEY); if (s) return JSON.parse(s); }
+  catch (_) {}
+  return JSON.parse(JSON.stringify(DEFAULTS));
+})();
+
+const persist = () => localStorage.setItem(STORE_KEY, JSON.stringify(D));
+
+/* ── State helpers ─────────────────────────────── */
+const activeProfile = () => D.profiles.find(p => p.id === D.activePid) || D.profiles[0];
+const isOpsRole     = r  => r === 'oc' || r === 'manager';
+const isElevated    = () => {
+  const p = activeProfile();
+  return isOpsRole(p.role) && sessionStorage.getItem(SESSION_KEY) === p.id;
+};
+const canManage = () => isOpsRole(activeProfile().role) && isElevated();
+const getPrivate = id => {
+  if (!D.privateData[id]) D.privateData[id] = { sheets:[], docs:[], driveUrl:'' };
+  if (!('driveUrl' in D.privateData[id])) D.privateData[id].driveUrl = '';
+  return D.privateData[id];
+};
+const initials = name => name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+
+/* ── PIN State Machine ─────────────────────────── */
+const PIN = {
+  mode    : null,   // 'setup-1' | 'setup-2' | 'verify'
+  buffer  : '',
+  temp    : '',
+  targetId: null,
+
+  show(mode, targetId) {
+    this.mode     = mode;
+    this.buffer   = '';
+    this.targetId = targetId || null;
+    if (mode === 'setup-1') this.temp = '';
+    this._updateUI();
+    this._updateDots();
+    el('pin-error').textContent = '';
+    el('pin-screen').style.display = 'flex';
+  },
+
+  hide() {
+    el('pin-screen').style.display = 'none';
+    this.buffer = '';
+  },
+
+  press(digit) {
+    if (this.buffer.length >= 4) return;
+    this.buffer += digit;
+    this._updateDots();
+    if (this.buffer.length === 4) setTimeout(() => this._process(), 150);
+  },
+
+  delete() {
+    this.buffer = this.buffer.slice(0, -1);
+    this._updateDots();
+    el('pin-error').textContent = '';
+  },
+
+  cancel() { this.hide(); },
+
+  _process() {
+    const pin = this.buffer;
+    this.buffer = '';
+
+    if (this.mode === 'setup-1') {
+      this.temp = pin;
+      this.mode = 'setup-2';
+      this._updateUI();
+      this._updateDots();
+
+    } else if (this.mode === 'setup-2') {
+      if (pin === this.temp) {
+        localStorage.setItem(PIN_KEY, pin);
+        this.hide();
+        if (this.targetId) {
+          D.activePid = this.targetId;
+          sessionStorage.setItem(SESSION_KEY, this.targetId);
+          persist();
+        }
+        render();
+        const name = D.profiles.find(p => p.id === this.targetId)?.name || '';
+        showToast('PIN created! Switched to ' + name + ' ✓');
+      } else {
+        this._flashError("PINs don't match — try again.");
+        setTimeout(() => { this.mode = 'setup-1'; this.temp = ''; this._updateUI(); this._updateDots(); }, 700);
+      }
+
+    } else { // verify
+      const stored = localStorage.getItem(PIN_KEY);
+      if (pin === stored) {
+        this.hide();
+        D.activePid = this.targetId;
+        sessionStorage.setItem(SESSION_KEY, this.targetId);
+        persist();
+        closeModal('modal-switcher');
+        render();
+        const name = D.profiles.find(p => p.id === this.targetId)?.name || '';
+        showToast('Switched to ' + name + ' ✓');
+      } else {
+        this._flashError('Incorrect PIN — try again.');
+      }
+    }
+  },
+
+  _updateUI() {
+    const isSetup = this.mode === 'setup-1' || this.mode === 'setup-2';
+    el('pin-icon').textContent    = isSetup ? '🛡' : '🔐';
+    el('pin-heading').textContent = isSetup ? 'Create Operations PIN' : 'Operations Access';
+    el('pin-sub').textContent     = isSetup ? 'Protects Manager & OC sections' : 'Enter your PIN to continue';
+    el('pin-step').textContent    =
+      this.mode === 'setup-1' ? 'Step 1 of 2 — Enter new PIN' :
+      this.mode === 'setup-2' ? 'Step 2 of 2 — Confirm PIN' : '';
+
+    const who = el('pin-who');
+    if (this.mode === 'verify' && this.targetId) {
+      const p = D.profiles.find(x => x.id === this.targetId);
+      if (p) {
+        who.innerHTML = ROLE_ICON[p.role] + ' Switching to <strong>' + esc(p.name) + '</strong>';
+        who.style.display = 'flex';
+      }
+    } else {
+      who.style.display = 'none';
+    }
+    el('pin-cancel').style.display = this.mode === 'verify' ? 'block' : 'none';
+  },
+
+  _updateDots() {
+    for (let i = 0; i < 4; i++) {
+      const dot = el('d' + i);
+      dot.classList.toggle('lit', i < this.buffer.length);
+      dot.classList.remove('err');
+    }
+  },
+
+  _flashError(msg) {
+    el('pin-error').textContent = msg;
+    for (let i = 0; i < 4; i++) el('d' + i).classList.add('err');
+    setTimeout(() => { this.buffer = ''; this._updateDots(); }, 700);
+  }
+};
+
+function promptPin(profileId) {
+  const hasPin = !!localStorage.getItem(PIN_KEY);
+  PIN.show(hasPin ? 'verify' : 'setup-1', profileId);
+}
+
+/* ── Google Drive ───────────────────────────────── */
+let gToken  = null;
+let gClient = null;
+
+function initGAuth() {
+  const clientId = (D.settings || {}).clientId || '';
+  if (!clientId || typeof google === 'undefined' || !google.accounts) return;
+  gClient = google.accounts.oauth2.initTokenClient({
+    client_id : clientId,
+    scope     : 'https://www.googleapis.com/auth/drive.file',
+    callback  : resp => {
+      if (resp.error) { showToast('Google error: ' + resp.error); return; }
+      gToken = resp.access_token;
+      render();
+      showToast('Google Drive connected ✓');
+    }
+  });
+}
+
+function connectGoogle() {
+  if (!(D.settings || {}).clientId) { openSettingsModal(); return; }
+  if (!gClient) initGAuth();
+  if (!gClient) { showToast('Google API not available — host this app online first'); return; }
+  gClient.requestAccessToken();
+}
+
+function extractFileId(url) {
+  const patterns = [/\/d\/([a-zA-Z0-9_-]{10,})/, /[?&]id=([a-zA-Z0-9_-]{10,})/, /\/folders\/([a-zA-Z0-9_-]{10,})/];
+  for (const p of patterns) {
+    const m = (url || '').match(p);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function showInDrive(url) {
+  const id = extractFileId(url);
+  window.open(id ? 'https://drive.google.com/file/d/' + id + '/view' : url, '_blank');
+}
+
+function guessType(mime, name) {
+  return (mime?.includes('spreadsheet') || /\.(xlsx?|csv)$/i.test(name || '')) ? 'sheets' : 'docs';
+}
+
+function thumbClass(mime, name) {
+  if (mime?.includes('spreadsheet') || /\.(xlsx?|csv)$/i.test(name || '')) return 'sheet';
+  if (mime?.includes('pdf')         || /\.pdf$/i.test(name || ''))          return 'pdf';
+  return 'gdoc';
+}
+
+function thumbIcon(mime, name) {
+  if (mime?.includes('spreadsheet') || /\.(xlsx?|csv)$/i.test(name || '')) return '📊';
+  if (mime?.includes('pdf')         || /\.pdf$/i.test(name || ''))          return '📄';
+  return '📝';
+}
+
+async function uploadToDrive(file, folderId) {
+  const meta = { name: file.name, parents: [folderId] };
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+  form.append('file', file);
+  const res = await fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink,mimeType',
+    { method:'POST', headers:{ Authorization: 'Bearer ' + gToken }, body: form }
+  );
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+async function handleDroppedFiles(files, brandId) {
+  const priv = getPrivate(brandId);
+  const folderId = extractFileId(priv.driveUrl || '');
+  if (!folderId) { showToast('Set the Drive folder for this brand first'); openDriveModal(brandId); return; }
+  if (!gToken)   { showToast('Connect your Google account first'); connectGoogle(); return; }
+
+  const logEl = el('upload-log-' + brandId);
+
+  for (const file of Array.from(files)) {
+    const uid = 'ue-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    if (logEl) logEl.innerHTML += `<div class="upload-entry" id="${uid}"><span class="ue-name">📎 ${esc(file.name)}</span><span class="ue-status uploading">Uploading…</span></div>`;
+    try {
+      const result = await uploadToDrive(file, folderId);
+      const url    = result.webViewLink || 'https://drive.google.com/file/d/' + result.id + '/view';
+      const type   = guessType(result.mimeType, result.name);
+      priv[type].push({ name: result.name, url, mime: result.mimeType || '' });
+      persist();
+      const entry = el(uid);
+      if (entry) entry.querySelector('.ue-status').outerHTML = '<span class="ue-status done">✓ Done</span>';
+      showToast(result.name + ' uploaded ✓');
+      render();
+    } catch (e) {
+      const entry = el(uid);
+      if (entry) entry.querySelector('.ue-status').outerHTML = '<span class="ue-status failed">✗ Failed</span>';
+      showToast('Upload failed: ' + file.name);
+    }
+  }
+}
+
+/* ── Render ─────────────────────────────────────── */
+function render() {
+  renderHeader();
+  renderAppBar();
+  renderTabs();
+  renderPage();
+}
+
+function renderHeader() {
+  const p   = activeProfile();
+  const cdo = canManage();
+
+  el('h-avatar').textContent   = initials(p.name);
+  el('h-avatar').style.background = p.color || ROLE_COLOR[p.role];
+  el('h-name').textContent     = p.name;
+  el('h-role').textContent     = ROLE_ICON[p.role] + ' ' + ROLE_LABEL[p.role];
+  el('h-role').className       = 'role-pill ' + p.role;
+
+  el('btn-add-member').style.display = cdo ? '' : 'none';
+  el('btn-settings').style.display   = cdo ? '' : 'none';
+  el('btn-guide').style.display      = cdo ? '' : 'none';
+  el('add-brand-tab').style.display  = cdo ? '' : 'none';
+}
+
+function renderAppBar() {
+  const bar = el('app-bar');
+  bar.innerHTML = '';
+  D.apps.forEach(app => {
+    const credKey = D.activePid + '__' + app.id;
+    const hasCred = !!(D.credentials[credKey]?.user);
+    const chip = document.createElement('div');
+    chip.className = 'app-chip';
+    chip.innerHTML =
+      `<a href="${xa(app.url)}" target="_blank" style="background:${app.color}">${app.icon} ${esc(app.name)}</a>` +
+      `<button class="cred-btn" style="background:${app.color}" title="${hasCred ? 'View/edit credentials' : 'Save credentials'}">🔑</button>`;
+    chip.querySelector('a').addEventListener('dblclick', e => { e.preventDefault(); openAppModal(app.id); });
+    chip.querySelector('.cred-btn').addEventListener('click', () => openCredModal(app.id));
+    bar.appendChild(chip);
+  });
+}
+
+function renderTabs() {
+  const bar = el('tab-bar');
+  const addBtn = el('add-brand-tab');
+  bar.querySelectorAll('.tab').forEach(t => t.remove());
+
+  D.brands.forEach(b => {
+    const tab = document.createElement('button');
+    tab.className = 'tab' + (D.activeTab === b.id ? ' active' : '');
+    tab.innerHTML =
+      `<span class="tab-dot" style="background:${b.color}"></span>${esc(b.name)}` +
+      (D.brands.length > 1 && canManage() ? `<button class="tab-del" data-id="${b.id}">×</button>` : '');
+    tab.addEventListener('click', e => {
+      const delBtn = e.target.closest('.tab-del');
+      if (delBtn) { openBrandModal(delBtn.dataset.id); return; }
+      D.activeTab = b.id; persist(); render();
+    });
+    bar.insertBefore(tab, addBtn);
+  });
+
+  // Quick Links tab
+  const qlTab = document.createElement('button');
+  qlTab.className = 'tab ql-tab' + (D.activeTab === 'ql' ? ' active' : '');
+  qlTab.innerHTML = '🔗 Quick Links';
+  qlTab.addEventListener('click', () => { D.activeTab = 'ql'; persist(); render(); });
+  bar.insertBefore(qlTab, addBtn);
+}
+
+function renderPage() {
+  const area = el('page-content');
+  area.innerHTML = '';
+  const cdo = canManage();
+  const p   = activeProfile();
+
+  // Brand panels
+  D.brands.forEach(b => {
+    const priv     = getPrivate(b.id);
+    const driveUrl = priv.driveUrl || '';       // ← declared here — accessible everywhere in this forEach
+    const dropReady = !!(driveUrl && gToken);
+
+    const panel = document.createElement('div');
+    panel.className = 'brand-panel' + (D.activeTab === b.id ? ' visible' : '');
+
+    /* ── Shared team section ── */
+    const teamHTML = `
+      <div class="section-label team-label">📋 Daily Documents — Click to Open &amp; Edit in Google</div>
+      <div class="two-col">
+        <div class="doc-card team-card">
+          <div class="doc-card-header">
+            <div class="doc-card-title"><span class="doc-icon">📊</span>Daily Sheets<span class="access-tag team">Open to Edit</span></div>
+            ${cdo ? `<button class="doc-add-btn team" data-src="team" data-bid="${b.id}" data-type="sheets">+ Add</button>` : ''}
+          </div>
+          ${!cdo && !b.sheets.length
+            ? `<div class="empty-state">Your CSM will add the daily sheets here.</div>`
+            : `<div class="doc-list">${buildDocRows(b.sheets, b.id, 'sheets', 'team', cdo)}</div>`}
+        </div>
+        <div class="doc-card team-card">
+          <div class="doc-card-header">
+            <div class="doc-card-title"><span class="doc-icon">📝</span>Team Docs<span class="access-tag team">Open to Edit</span></div>
+            ${cdo ? `<button class="doc-add-btn team" data-src="team" data-bid="${b.id}" data-type="docs">+ Add</button>` : ''}
+          </div>
+          ${!cdo && !b.docs.length
+            ? `<div class="empty-state">Your CSM will add documents here.</div>`
+            : `<div class="doc-list">${buildDocRows(b.docs, b.id, 'docs', 'team', cdo)}</div>`}
+        </div>
+      </div>`;
+
+    /* ── Operations section ── */
+    let opsHTML = '';
+
+    if (cdo) {
+      const driveBanner = `
+        <div class="drive-banner">
+          <div class="db-icon">📁</div>
+          <div class="db-info">
+            <div class="db-label">Google Drive — ${esc(b.name)}</div>
+            ${driveUrl
+              ? `<a href="${xa(driveUrl)}" target="_blank" class="db-url">${esc(driveUrl)}</a>`
+              : `<span class="db-none">No folder linked — add one to enable uploads</span>`}
+          </div>
+          <div class="db-actions">
+            ${driveUrl ? `<a href="${xa(driveUrl)}" target="_blank" class="drive-open-btn">📁 Open Drive</a>` : ''}
+            <button class="drive-edit-btn" data-drive-btn="${b.id}">${driveUrl ? '✏ Edit' : '+ Link Folder'}</button>
+          </div>
+        </div>`;
+
+      const gcBar = `
+        <div class="g-connect-bar">
+          <div class="gcb-info">
+            <h5>☁ Google Drive Upload</h5>
+            <p>${gToken
+              ? "Connected — drag files below to upload to this brand's Drive folder"
+              : (D.settings || {}).clientId
+                ? 'Click Connect to authenticate with Google'
+                : 'Add your Google Client ID in ⚙ Settings first'}</p>
+          </div>
+          ${gToken
+            ? `<span class="g-connected-badge">✓ Connected</span>`
+            : `<button class="g-connect-btn" onclick="connectGoogle()">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="16" height="16" onerror="this.style.display='none'">
+                Connect Google
+               </button>`}
+        </div>`;
+
+      const dropZone = `
+        <div class="drop-zone${dropReady ? '' : ' inactive'}" id="dz-${b.id}">
+          <div class="dz-icon">📂</div>
+          <div class="dz-title">${dropReady
+            ? `Drop files to upload to <strong>${esc(b.name)}</strong> Drive`
+            : 'Link a Drive folder and connect Google to enable uploads'}</div>
+          <div class="dz-sub">${dropReady
+            ? 'PDF, Sheets, Docs — auto-sorted into the right section'
+            : 'Files will upload directly to your linked Google Drive folder'}</div>
+          ${dropReady ? `<input type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv">` : ''}
+          <div class="upload-log" id="upload-log-${b.id}"></div>
+        </div>`;
+
+      opsHTML = `
+        <div class="section-label ops-label">🔒 Operations Only — Manager &amp; OC</div>
+        ${driveBanner}
+        ${gcBar}
+        ${dropZone}
+        <div class="two-col" style="margin-top:16px">
+          <div class="doc-card ops-card">
+            <div class="doc-card-header">
+              <div class="doc-card-title"><span class="doc-icon">📊</span>Ops Reports<span class="access-tag ops">🔒 Restricted</span></div>
+              <button class="doc-add-btn ops" data-src="ops" data-bid="${b.id}" data-type="sheets">+ Add</button>
+            </div>
+            <div class="doc-list">${buildDocRows(priv.sheets, b.id, 'sheets', 'ops', true)}</div>
+          </div>
+          <div class="doc-card ops-card">
+            <div class="doc-card-header">
+              <div class="doc-card-title"><span class="doc-icon">📝</span>Ops Docs<span class="access-tag ops">🔒 Restricted</span></div>
+              <button class="doc-add-btn ops" data-src="ops" data-bid="${b.id}" data-type="docs">+ Add</button>
+            </div>
+            <div class="doc-list">${buildDocRows(priv.docs, b.id, 'docs', 'ops', true)}</div>
+          </div>
+        </div>
+        ${buildBoardsSection()}`;
+
+    } else if (isOpsRole(p.role) && !isElevated()) {
+      opsHTML = `
+        <div class="section-label ops-label">🔒 Operations Only</div>
+        <div class="ops-locked">
+          <div class="lock">🔐</div>
+          <p>Use "Switch ▾" and enter your PIN to unlock</p>
+          <small>Manager &amp; OC access required</small>
+        </div>`;
+    }
+
+    panel.innerHTML = `
+      <div class="brand-header">
+        <div class="brand-color-dot" style="background:${b.color}"></div>
+        <div class="brand-title-text">${esc(b.name)}</div>
+        ${cdo ? `<button class="edit-brand-btn">✏ Edit Brand</button>` : ''}
+      </div>
+      ${teamHTML}${opsHTML}`;
+
+    // Wire up events
+    if (cdo) panel.querySelector('.edit-brand-btn')?.addEventListener('click', () => openBrandModal(b.id));
+
+    panel.querySelectorAll('.doc-add-btn').forEach(btn =>
+      btn.addEventListener('click', () => openDocModal(btn.dataset.bid, btn.dataset.type, btn.dataset.src)));
+
+    panel.querySelectorAll('[data-doc-edit]').forEach(btn =>
+      btn.addEventListener('click', () => openDocModal(btn.dataset.bid, btn.dataset.type, btn.dataset.src, +btn.dataset.idx)));
+
+    panel.querySelectorAll('[data-doc-del]').forEach(btn =>
+      btn.addEventListener('click', () => removeDoc(btn.dataset.bid, btn.dataset.type, btn.dataset.src, +btn.dataset.idx)));
+
+    panel.querySelectorAll('[data-show-in-drive]').forEach(btn =>
+      btn.addEventListener('click', () => showInDrive(btn.dataset.showInDrive)));
+
+    panel.querySelectorAll('[data-drive-btn]').forEach(btn =>
+      btn.addEventListener('click', () => openDriveModal(btn.dataset.driveBtn)));
+
+    // Wire drop zone — driveUrl is correctly in scope here
+    const dzEl = panel.querySelector('#dz-' + b.id);
+    if (dzEl && dropReady) {
+      dzEl.addEventListener('dragover',  e => { e.preventDefault(); dzEl.classList.add('dragging-over'); });
+      dzEl.addEventListener('dragleave', ()  => dzEl.classList.remove('dragging-over'));
+      dzEl.addEventListener('drop',      e  => {
+        e.preventDefault();
+        dzEl.classList.remove('dragging-over');
+        handleDroppedFiles(e.dataTransfer.files, b.id);
+      });
+      const fileInput = dzEl.querySelector('input[type=file]');
+      if (fileInput) {
+        fileInput.addEventListener('change', () => {
+          handleDroppedFiles(fileInput.files, b.id);
+          fileInput.value = '';
+        });
+      }
+    }
+
+    area.appendChild(panel);
+  });
+
+  // Quick Links panel
+  const qlPanel = document.createElement('div');
+  qlPanel.className = 'ql-panel' + (D.activeTab === 'ql' ? ' visible' : '');
+  qlPanel.innerHTML = buildQLPanel();
+  wireQLPanel(qlPanel);
+  area.appendChild(qlPanel);
+}
+
+function buildDocRows(items, brandId, type, src, showControls) {
+  if (!items.length) {
+    return `<div class="empty-state">No ${type === 'sheets' ? 'sheets' : 'docs'} yet.${showControls ? '<br>Click "+ Add" above or drag a file to upload.' : ''}</div>`;
+  }
+  return items.map((item, i) => {
+    const mime = item.mime || '';
+    const name = item.name || '';
+    return `<div class="doc-row">
+      <div class="doc-thumb ${thumbClass(mime, name)}">${thumbIcon(mime, name)}</div>
+      <a href="${xa(item.url)}" target="_blank" class="doc-link" title="Click to open and edit in Google">${esc(item.name)}</a>
+      <div class="doc-actions">
+        <button class="doc-btn show" data-show-in-drive="${xa(item.url)}" title="Show in Google Drive">📁</button>
+        ${showControls ? `
+        <button class="doc-btn edit" data-doc-edit data-bid="${brandId}" data-type="${type}" data-src="${src}" data-idx="${i}">Edit</button>
+        <button class="doc-btn del"  data-doc-del  data-bid="${brandId}" data-type="${type}" data-src="${src}" data-idx="${i}">✕</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buildBoardsSection() {
+  const boards = D.boards || [];
+  return `
+    <div class="boards-section">
+      <div class="boards-header">
+        <h4>📋 Project Boards <em>Trello, Asana, ClickUp…</em></h4>
+        <button class="board-add-btn" onclick="openBoardModal()">+ Add Board</button>
+      </div>
+      ${boards.length
+        ? `<div class="boards-grid">${boards.map(b => `
+            <a href="${xa(b.url)}" target="_blank" class="board-card">
+              <div class="bc-icon">${b.icon || '📋'}</div>
+              <div class="bc-name">${esc(b.name)}</div>
+              <div class="bc-host">${hostname(b.url)}</div>
+            </a>`).join('')}</div>`
+        : `<div class="boards-empty">No boards yet — add Trello, Asana, ClickUp, or any project tool</div>`}
+    </div>`;
+}
+
+/* ── Quick Links Rendering ──────────────────────── */
+function buildQLPanel(filter = '') {
+  const links = D.quickLinks.filter(l =>
+    !filter ||
+    l.name.toLowerCase().includes(filter.toLowerCase()) ||
+    (l.cat || '').toLowerCase().includes(filter.toLowerCase())
+  );
+
+  const grouped = {};
+  links.forEach(l => {
+    const cat = l.cat || 'General';
+    if (!grouped[cat]) grouped[cat] = [];
+    grouped[cat].push(l);
+  });
+
+  let body = '';
+  if (!links.length) {
+    body = filter
+      ? `<div class="ql-empty">No results for "<strong>${esc(filter)}</strong>"</div>`
+      : `<div class="ql-empty">No quick links yet — click "+ Add Link" to get started.</div>`;
+  } else {
+    Object.keys(grouped).sort().forEach(cat => {
+      body += `<div class="ql-category">${esc(cat)}</div><div class="ql-grid">`;
+      grouped[cat].forEach(l => {
+        body += `
+          <a href="${xa(l.url)}" target="_blank" class="ql-card">
+            <div class="ql-card-actions">
+              <button class="ql-action-btn edit" data-ql-edit="${l.id}">✏</button>
+              <button class="ql-action-btn del"  data-ql-del="${l.id}">✕</button>
+            </div>
+            <div class="ql-card-top">
+              <div class="ql-link-icon">${l.icon || '🔗'}</div>
+              <div>
+                <div class="ql-link-name">${esc(l.name)}</div>
+                <div class="ql-link-host">${hostname(l.url)}</div>
+              </div>
+            </div>
+            ${l.desc ? `<div class="ql-link-desc">${esc(l.desc)}</div>` : ''}
+          </a>`;
+      });
+      body += '</div>';
+    });
+  }
+
+  const allCats = [...new Set(D.quickLinks.map(l => l.cat || 'General'))].sort();
+  return `
+    <div class="ql-top">
+      <h2>🔗 Quick Links</h2>
+      <div class="ql-search">
+        <span class="search-icon">🔍</span>
+        <input id="ql-search-input" type="text" placeholder="Search links…" value="${esc(filter)}">
+      </div>
+      <button class="ql-add-btn">＋ Add Link</button>
+    </div>
+    ${body}
+    <datalist id="cat-datalist">${allCats.map(c => `<option value="${esc(c)}">`).join('')}</datalist>`;
+}
+
+function wireQLPanel(panelEl) {
+  panelEl.querySelector('#ql-search-input')?.addEventListener('input', e => {
+    const qlPanel = el('page-content').querySelector('.ql-panel');
+    if (!qlPanel) return;
+    qlPanel.innerHTML = buildQLPanel(e.target.value);
+    wireQLPanel(qlPanel);
+    const inp = qlPanel.querySelector('#ql-search-input');
+    if (inp) { inp.focus(); inp.setSelectionRange(e.target.value.length, e.target.value.length); }
+  });
+  panelEl.querySelectorAll('.ql-add-btn').forEach(b => b.addEventListener('click', () => openQlModal()));
+  panelEl.querySelectorAll('[data-ql-edit]').forEach(b => b.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation(); openQlModal(b.dataset.qlEdit);
+  }));
+  panelEl.querySelectorAll('[data-ql-del]').forEach(b => b.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation(); removeQl(b.dataset.qlDel);
+  }));
+}
+
+/* ── Profile Switcher ───────────────────────────── */
+function openSwitcher() {
+  const list = el('profile-list');
+  list.innerHTML = '';
+  D.profiles.forEach(p => {
+    const item = document.createElement('div');
+    item.className = 'profile-item' + (p.id === D.activePid ? ' active-profile' : '');
+    item.innerHTML =
+      `<div class="profile-item-avatar" style="background:${p.color || ROLE_COLOR[p.role]}">${initials(p.name)}</div>` +
+      `<div><div class="profile-item-name">${esc(p.name)}</div><div class="profile-item-role">${ROLE_ICON[p.role]} ${ROLE_LABEL[p.role]}</div></div>` +
+      (isOpsRole(p.role) ? `<span class="profile-item-lock">🔐</span>` : '');
+    item.addEventListener('click', () => switchToProfile(p.id));
+    list.appendChild(item);
+  });
+  openModal('modal-switcher');
+}
+
+function switchToProfile(id) {
+  const p = D.profiles.find(q => q.id === id);
+  if (!p) return;
+  if (isOpsRole(p.role)) {
+    if (sessionStorage.getItem(SESSION_KEY) === id) {
+      D.activePid = id; persist(); closeModal('modal-switcher'); render();
+    } else {
+      closeModal('modal-switcher');
+      setTimeout(() => promptPin(id), 80);
+    }
+  } else {
+    D.activePid = id;
+    sessionStorage.removeItem(SESSION_KEY);
+    persist(); closeModal('modal-switcher'); render();
+    showToast('Switched to ' + p.name);
+  }
+}
+
+/* ── Member CRUD ────────────────────────────────── */
+let _editMemberId = null;
+
+function openMemberModal(id) {
+  _editMemberId = id || null;
+  const m = id ? D.profiles.find(p => p.id === id) : null;
+  el('member-modal-title').textContent = m ? '✏ Edit Member' : '➕ Add Team Member';
+  el('member-name').value  = m?.name || '';
+  el('member-role').value  = m?.role || 'agent';
+  el('member-delete-btn').style.display = m ? '' : 'none';
+  openModal('modal-member');
+  focus('member-name');
+}
+function saveMember() {
+  const name = el('member-name').value.trim();
+  const role = el('member-role').value;
+  if (!name) { alert('Please enter a name.'); return; }
+  if (_editMemberId) {
+    const m = D.profiles.find(p => p.id === _editMemberId);
+    if (m) { m.name = name; m.role = role; m.color = ROLE_COLOR[role]; }
+  } else {
+    D.profiles.push({ id: 'p' + Date.now(), name, role, color: ROLE_COLOR[role] });
+  }
+  persist(); closeModal('modal-member'); render();
+  showToast(_editMemberId ? 'Member updated ✓' : 'Member added ✓');
+}
+function deleteMember() {
+  if (!confirm('Remove this team member?')) return;
+  D.profiles = D.profiles.filter(p => p.id !== _editMemberId);
+  if (D.activePid === _editMemberId) D.activePid = D.profiles[0]?.id;
+  persist(); closeModal('modal-member'); render();
+}
+
+/* ── Settings ────────────────────────────────────── */
+function openSettingsModal() {
+  el('settings-client-id').value = (D.settings || {}).clientId || '';
+  openModal('modal-settings');
+  focus('settings-client-id');
+}
+function saveSettings() {
+  if (!D.settings) D.settings = {};
+  D.settings.clientId = el('settings-client-id').value.trim();
+  persist(); closeModal('modal-settings');
+  gClient = null; initGAuth();
+  showToast('Settings saved ✓');
+}
+
+/* ── Drive Folder ────────────────────────────────── */
+let _driveBrandId = null;
+
+function openDriveModal(brandId) {
+  _driveBrandId = brandId;
+  const b = D.brands.find(q => q.id === brandId);
+  el('drive-modal-brand').textContent = b?.name || '';
+  el('drive-folder-url').value = getPrivate(brandId).driveUrl || '';
+  openModal('modal-drive');
+  focus('drive-folder-url');
+}
+function saveDriveFolder() {
+  getPrivate(_driveBrandId).driveUrl = el('drive-folder-url').value.trim();
+  persist(); closeModal('modal-drive'); render();
+  showToast('Drive folder linked ✓');
+}
+
+/* ── App CRUD ────────────────────────────────────── */
+let _editAppId = null;
+
+function openAppModal(id) {
+  _editAppId = id || null;
+  const a = id ? D.apps.find(q => q.id === id) : null;
+  el('app-modal-title').textContent  = a ? 'Edit App' : 'Add App';
+  el('app-name').value  = a?.name  || '';
+  el('app-icon').value  = a?.icon  || '';
+  el('app-url').value   = a?.url   || '';
+  el('app-color').value = a?.color || '#2563eb';
+  el('app-delete-btn').style.display = a ? '' : 'none';
+  buildSwatches('app-swatches', 'app-color', a?.color || '#2563eb');
+  openModal('modal-app');
+  focus('app-name');
+}
+function saveApp() {
+  const name  = el('app-name').value.trim();
+  const icon  = el('app-icon').value.trim() || '🔗';
+  const url   = el('app-url').value.trim();
+  const color = el('app-color').value;
+  if (!name || !url) { alert('Please fill in name and URL.'); return; }
+  if (_editAppId) {
+    Object.assign(D.apps.find(a => a.id === _editAppId), { name, icon, url, color });
+  } else {
+    D.apps.push({ id: 'a' + Date.now(), name, icon, url, color });
+  }
+  persist(); closeModal('modal-app'); render();
+}
+function deleteApp() {
+  if (!confirm('Remove this app?')) return;
+  D.apps = D.apps.filter(a => a.id !== _editAppId);
+  persist(); closeModal('modal-app'); render();
+}
+
+/* ── Credentials ─────────────────────────────────── */
+let _credAppId = null;
+
+function openCredModal(appId) {
+  _credAppId = appId;
+  const app  = D.apps.find(a => a.id === appId);
+  const key  = D.activePid + '__' + appId;
+  const cred = D.credentials[key] || {};
+  el('cred-title').textContent = '🔑 My Login — ' + app.name;
+  el('cred-open-link').href        = app.url;
+  el('cred-open-link').textContent = 'Open ' + app.name + ' ↗';
+  el('cred-user').value = cred.user || '';
+  el('cred-pass').value = cred.pass || '';
+  el('cred-pass').type  = 'password';
+  el('pw-toggle-btn').textContent = '👁';
+  el('copy-user-btn').classList.remove('copied');
+  el('copy-pass-btn').classList.remove('copied');
+  openModal('modal-cred');
+  focus('cred-user');
+}
+function saveCreds() {
+  D.credentials[D.activePid + '__' + _credAppId] = {
+    user: el('cred-user').value,
+    pass: el('cred-pass').value
+  };
+  persist(); closeModal('modal-cred'); renderAppBar();
+  showToast('Credentials saved ✓');
+}
+function togglePw() {
+  const input = el('cred-pass');
+  const btn   = el('pw-toggle-btn');
+  input.type      = input.type === 'password' ? 'text' : 'password';
+  btn.textContent = input.type === 'password' ? '👁' : '🙈';
+}
+function copyField(inputId, btnId) {
+  const value = el(inputId).value;
+  if (!value) return;
+  navigator.clipboard.writeText(value).then(() => {
+    const btn = el(btnId);
+    const orig = btn.textContent;
+    btn.classList.add('copied');
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.classList.remove('copied'); btn.textContent = orig; }, 1800);
+  });
+}
+
+/* ── Brand CRUD ──────────────────────────────────── */
+let _editBrandId = null;
+
+function openBrandModal(id) {
+  _editBrandId = id || null;
+  const b = id ? D.brands.find(q => q.id === id) : null;
+  el('brand-modal-title').textContent = b ? 'Edit Brand' : 'Add Brand';
+  el('brand-name').value  = b?.name  || '';
+  el('brand-color').value = b?.color || '#2563eb';
+  el('brand-delete-btn').style.display = (b && D.brands.length > 1) ? '' : 'none';
+  buildSwatches('brand-swatches', 'brand-color', b?.color || '#2563eb');
+  openModal('modal-brand');
+  focus('brand-name');
+}
+function saveBrand() {
+  const name  = el('brand-name').value.trim();
+  const color = el('brand-color').value;
+  if (!name) { alert('Please enter a brand name.'); return; }
+  if (_editBrandId) {
+    const b = D.brands.find(q => q.id === _editBrandId);
+    b.name = name; b.color = color;
+  } else {
+    const id = 'brand_' + Date.now();
+    D.brands.push({ id, name, color, sheets:[], docs:[] });
+    D.activeTab = id;
+  }
+  persist(); closeModal('modal-brand'); render();
+}
+function deleteBrand() {
+  if (!confirm('Delete this brand and all its documents?')) return;
+  const id = _editBrandId;
+  D.brands = D.brands.filter(b => b.id !== id);
+  delete D.privateData[id];
+  if (D.activeTab === id) D.activeTab = D.brands[0]?.id || 'ql';
+  persist(); closeModal('modal-brand'); render();
+}
+
+/* ── Doc CRUD ────────────────────────────────────── */
+let _docContext = null;
+
+function openDocModal(brandId, type, src, editIdx) {
+  _docContext = { brandId, type, src, idx: editIdx !== undefined ? editIdx : null };
+  const isEdit = editIdx !== undefined;
+  el('doc-modal-title').textContent =
+    (isEdit ? 'Edit ' : 'Add ') +
+    (type === 'sheets' ? 'Google Sheet' : 'Google Doc') +
+    (src === 'ops' ? ' (Ops)' : '');
+  if (isEdit) {
+    const arr  = src === 'team' ? D.brands.find(b => b.id === brandId)[type] : getPrivate(brandId)[type];
+    const item = arr[editIdx];
+    el('doc-name').value = item.name;
+    el('doc-url').value  = item.url;
+  } else {
+    el('doc-name').value = '';
+    el('doc-url').value  = '';
+  }
+  openModal('modal-doc');
+  focus('doc-name');
+}
+function saveDoc() {
+  const name = el('doc-name').value.trim();
+  const url  = el('doc-url').value.trim();
+  if (!name || !url) { alert('Please fill in both fields.'); return; }
+  const { brandId, type, src, idx } = _docContext;
+  const arr = src === 'team' ? D.brands.find(b => b.id === brandId)[type] : getPrivate(brandId)[type];
+  if (idx !== null) arr[idx] = { name, url }; else arr.push({ name, url });
+  persist(); closeModal('modal-doc'); render();
+}
+function removeDoc(brandId, type, src, idx) {
+  if (!confirm('Remove this link?')) return;
+  const arr = src === 'team' ? D.brands.find(b => b.id === brandId)[type] : getPrivate(brandId)[type];
+  arr.splice(idx, 1);
+  persist(); render();
+}
+
+/* ── Board CRUD ──────────────────────────────────── */
+let _editBoardId = null;
+
+function openBoardModal(id) {
+  _editBoardId = id || null;
+  const b = id ? (D.boards || []).find(q => q.id === id) : null;
+  el('board-modal-title').textContent = b ? '✏ Edit Board' : '📋 Add Project Board';
+  el('board-name').value = b?.name || '';
+  el('board-icon').value = b?.icon || '';
+  el('board-url').value  = b?.url  || '';
+  el('board-delete-btn').style.display = b ? '' : 'none';
+  openModal('modal-board');
+  focus('board-name');
+}
+function saveBoard() {
+  const name = el('board-name').value.trim();
+  const icon = el('board-icon').value.trim() || '📋';
+  const url  = el('board-url').value.trim();
+  if (!name || !url) { alert('Please fill in name and URL.'); return; }
+  if (!D.boards) D.boards = [];
+  if (_editBoardId) {
+    const b = D.boards.find(q => q.id === _editBoardId);
+    if (b) { b.name = name; b.icon = icon; b.url = url; }
+  } else {
+    D.boards.push({ id: 'bd' + Date.now(), name, icon, url });
+  }
+  persist(); closeModal('modal-board'); render();
+}
+function deleteBoard() {
+  if (!confirm('Delete this board?')) return;
+  D.boards = (D.boards || []).filter(b => b.id !== _editBoardId);
+  persist(); closeModal('modal-board'); render();
+}
+
+/* ── Quick Links CRUD ────────────────────────────── */
+let _editQlId = null;
+
+function openQlModal(id) {
+  _editQlId = id || null;
+  const item = id ? D.quickLinks.find(l => l.id === id) : null;
+  el('ql-modal-title').textContent = item ? 'Edit Quick Link' : 'Add Quick Link';
+  el('ql-name').value = item?.name || '';
+  el('ql-url').value  = item?.url  || '';
+  el('ql-cat').value  = item?.cat  || '';
+  el('ql-icon').value = item?.icon || '';
+  el('ql-desc').value = item?.desc || '';
+  el('ql-delete-btn').style.display = item ? '' : 'none';
+  const dl = el('cat-datalist');
+  if (dl) dl.innerHTML = [...new Set(D.quickLinks.map(l => l.cat || 'General'))].sort().map(c => `<option value="${esc(c)}">`).join('');
+  openModal('modal-ql');
+  focus('ql-name');
+}
+function saveQl() {
+  const name = el('ql-name').value.trim();
+  const url  = el('ql-url').value.trim();
+  if (!name || !url) { alert('Please fill in name and URL.'); return; }
+  const item = {
+    name, url,
+    cat  : el('ql-cat').value.trim()  || 'General',
+    icon : el('ql-icon').value.trim() || '🔗',
+    desc : el('ql-desc').value.trim()
+  };
+  if (_editQlId) {
+    const idx = D.quickLinks.findIndex(l => l.id === _editQlId);
+    D.quickLinks[idx] = { ...D.quickLinks[idx], ...item };
+  } else {
+    D.quickLinks.push({ id: 'ql' + Date.now(), ...item });
+  }
+  persist(); closeModal('modal-ql'); render();
+}
+function deleteQl() {
+  if (!confirm('Delete this link?')) return;
+  D.quickLinks = D.quickLinks.filter(l => l.id !== _editQlId);
+  persist(); closeModal('modal-ql'); render();
+}
+function removeQl(id) {
+  if (!confirm('Delete this link?')) return;
+  D.quickLinks = D.quickLinks.filter(l => l.id !== id);
+  persist(); render();
+}
+
+/* ── Guide ───────────────────────────────────────── */
+function openGuideModal() { openModal('modal-guide'); }
+
+function switchGuideTab(tabId, clickedBtn) {
+  document.querySelectorAll('.guide-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.guide-panel').forEach(p => p.classList.remove('active'));
+  clickedBtn.classList.add('active');
+  el('guide-' + tabId).classList.add('active');
+}
+
+/* ── Modal Helpers ───────────────────────────────── */
+function openModal(id)  { el(id).classList.add('open'); }
+function closeModal(id) { el(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+/* ── Color Swatches ──────────────────────────────── */
+function buildSwatches(containerId, hiddenInputId, selectedColor) {
+  const container = el(containerId);
+  container.innerHTML = '';
+  COLORS.forEach(color => {
+    const sw = document.createElement('div');
+    sw.className = 'color-swatch' + (color === selectedColor ? ' selected' : '');
+    sw.style.background = color;
+    sw.addEventListener('click', () => {
+      container.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+      sw.classList.add('selected');
+      el(hiddenInputId).value = color;
+    });
+    container.appendChild(sw);
+  });
+}
+
+/* ── Keyboard Shortcuts ──────────────────────────── */
+const enterActions = {
+  'doc-url'            : saveDoc,
+  'brand-name'         : saveBrand,
+  'app-url'            : saveApp,
+  'member-name'        : saveMember,
+  'ql-url'             : saveQl,
+  'board-url'          : saveBoard,
+  'drive-folder-url'   : saveDriveFolder,
+  'settings-client-id' : saveSettings
+};
+Object.entries(enterActions).forEach(([id, fn]) => {
+  el(id)?.addEventListener('keydown', e => { if (e.key === 'Enter') fn(); });
+});
+el('cred-user').addEventListener('keydown', e => { if (e.key === 'Enter') focus('cred-pass'); });
+el('cred-pass').addEventListener('keydown', e => { if (e.key === 'Enter') saveCreds(); });
+
+/* ── Utility Functions ───────────────────────────── */
+const el   = id  => document.getElementById(id);
+const esc  = s   => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const xa   = s   => String(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const hostname = url => { try { return new URL(url).hostname; } catch(_) { return url.slice(0,30); } };
+const focus = id => setTimeout(() => el(id)?.focus(), 60);
+
+function showToast(message) {
+  const t = el('toast');
+  t.textContent = message;
+  t.classList.add('visible');
+  setTimeout(() => t.classList.remove('visible'), 2500);
+}
+
+/* ── Boot ────────────────────────────────────────── */
+window.addEventListener('load', () => setTimeout(initGAuth, 1000));
+el('main-app').style.display = 'block';
+render();
+</script>
+</body>
+</html>
